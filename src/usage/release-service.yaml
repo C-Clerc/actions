@@ -1,0 +1,27 @@
+---
+name: Release
+
+# Version du service à chaque merge sur main : tag vX.Y.Z et GitHub Release,
+# par le workflow partagé de C-Clerc/actions (règles : .releaserc.yaml).
+# Le tag déclenche le build de l'image de la version (build.yaml).
+
+"on":
+  push:
+    branches: [main]
+
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  # Une publication commencée va toujours au bout.
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    uses: c-clerc/actions/.github/workflows/release-service.yaml@v1.0.0
+    secrets:
+      CCLERC_GITHUB_TOKEN: ${{ secrets.CCLERC_GITHUB_TOKEN }}

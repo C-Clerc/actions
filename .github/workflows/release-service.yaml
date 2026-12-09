@@ -1,0 +1,50 @@
+name: Release service
+
+# Publie la version d'un service d'instance à chaque merge sur main.
+#
+# semantic-release lit les commits depuis le dernier tag v*, en déduit la
+# version selon le .releaserc.yaml du dépôt appelant, puis crée le tag vX.Y.Z
+# et la GitHub Release. Plugins : commit-analyzer, release-notes-generator et
+# github seulement. Aucun commit sur main : ni changelog, ni git.
+#
+# Le tag est poussé avec CCLERC_GITHUB_TOKEN : c'est lui qui déclenche le build
+# de l'image de la version (push: tags v* du build.yaml de l'appelant). Un tag
+# poussé avec le GITHUB_TOKEN du workflow ne déclencherait aucun workflow.
+#
+# Exemple d'appel : src/usage/release-service.yaml.
+# Règles des versions : cclerc-brain, tech/standards.md, « CI des dépôts ».
+
+on:
+  workflow_call:
+    secrets:
+      CCLERC_GITHUB_TOKEN:
+        required: true
+        description: 'Jeton GitHub C-Clerc (CCLERC_GITHUB_TOKEN) : pousse le tag, crée la release'
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          # Tout l'historique et les tags : la version part du dernier tag v*.
+          fetch-depth: 0
+          # Sans cela, git pousserait le tag avec le GITHUB_TOKEN laissé par
+          # checkout (en-tête http), et non avec CCLERC_GITHUB_TOKEN.
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.CCLERC_GITHUB_TOKEN }}
+        # Version épinglée. 25.x est la dernière à tourner sous Node 22
+        # (la 26 exige Node 26).
+        run: npx --yes semantic-release@25.0.9

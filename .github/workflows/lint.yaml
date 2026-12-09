@@ -8,7 +8,7 @@ on:
         description: 'Jeton GitHub C-Clerc (CCLERC_GITHUB_TOKEN)'
 
   workflow_dispatch:
-  
+
 jobs:
   lint-commits:
     runs-on: ubuntu-latest
